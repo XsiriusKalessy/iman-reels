@@ -89,12 +89,24 @@ def detect_retakes(words: list[Word], ngram: int = 3, window: int = 30) -> list[
             longest_pause = max(
                 (words[k + 1].start - words[k].end for k in range(i, found)), default=0
             )
-            if longest_pause > 0.3 or len(between) <= ngram + 6:
+            if (longest_pause > 0.3 or len(between) <= ngram + 6) and not _deliberate_repeat(words, norms, i, found):
                 drops.append((i, found - 1))
                 i = found
                 continue
         i += 1
     return drops
+
+
+def _deliberate_repeat(words: list[Word], norms: list[str], i: int, found: int) -> bool:
+    """Repetición a propósito, no toma falsa: la primera versión es una frase acabada («…a las 11 de la mañana,
+    no a las 10, ni a las 12.») y la segunda solo repite una parte corta de ella para remarcar
+    («A las 11 de la mañana sacamos…»). En una toma falsa se vuelve a decir casi todo lo de en medio."""
+    between = found - i
+    same = 0
+    while found + same < len(norms) and i + same < found and norms[i + same] == norms[found + same]:
+        same += 1
+    ends_sentence = any(w.text.rstrip("»\"')").endswith((".", "?", "!")) for w in words[i:found])
+    return ends_sentence and same < between * 0.5
 
 
 def clip_to_silence(words: list[Word], silences: list[tuple[float, float]], hallucination: float = 1.0) -> list[Word]:

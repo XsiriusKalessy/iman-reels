@@ -270,3 +270,22 @@ def test_what_the_creator_asks_in_chat_wins():
     assert _mark_requested(old, same) is False
     new = EditPlan(hook_title="A", effects=[dict(auto), {"type": "frase", "word": 20, "text": "Nueva"}])
     assert _mark_requested(old, new) is True and new.effects[1]["pedido"] and "pedido" not in new.effects[0]
+
+
+def test_repeticion_a_proposito_no_es_toma_falsa():
+    from iman.rhythm import detect_retakes
+
+    def t(s, gap_at=None):
+        out, at = [], 0.0
+        for k, x in enumerate(s.split()):
+            out.append(Word(x, at, at + 0.25))
+            at += 0.3 + (0.6 if k == gap_at else 0.0)
+        return out
+
+    # «…a las 11 de la mañana, no a las 10, ni a las 12. A las 11 de la mañana sacamos…»: se queda entero.
+    remate = t("este domingo a las 11 de la mañana, no a las 10, ni a las 12. A las 11 de la mañana sacamos "
+               "a la venta el crucero", gap_at=14)
+    assert detect_retakes(remate) == []
+    # Una toma falsa de verdad (se corta y se repite casi entera) se sigue quitando.
+    falsa = t("hoy os voy a contar. eh hoy os voy a contar tres trucos", gap_at=4)
+    assert detect_retakes(falsa) == [(0, 5)]
