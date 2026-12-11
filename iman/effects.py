@@ -1297,11 +1297,13 @@ def brand_ops(brand, duration: float) -> list[VideoOp]:
     if logo and brand.logo_corner and end_start > 0.5:
         ops.append(VideoOp("logo", 0.0, end_start, path=str(logo)))
     if closing:
-        ops.append(VideoOp("endcard", end_start, duration, color=brand.primary or "#141518"))
+        # Hasta más allá del final: el vídeo sale unas centésimas más largo (fotogramas redondeados) y, si no,
+        # el último instante enseña el plano de debajo (p. ej. tu mano parando la grabación).
+        ops.append(VideoOp("endcard", end_start, duration + 1.0, color=brand.primary or "#141518"))
         if logo:
             from .brand import logo_card
 
-            ops.append(VideoOp("logo_end", end_start, duration, path=str(logo_card())))
+            ops.append(VideoOp("logo_end", end_start, duration + 1.0, path=str(logo_card())))
     return ops
 
 
@@ -1310,7 +1312,9 @@ def end_card_events(brand, style: Style, duration: float) -> tuple[list[str], Wi
     if brand is None or not brand.end_card or not brand.active or duration <= END_CARD + 1:
         return [], None
     start, end = duration - END_CARD, duration
-    t = f"{_ts(start)},{_ts(end)}"
+    # El vídeo puede salir unas centésimas más largo que `duration` (fotogramas redondeados): el cierre llega
+    # hasta más allá del final para que el último instante no enseñe el vídeo de debajo.
+    t = f"{_ts(start)},{_ts(end + 1.0)}"
     bg = brand.primary or "#141518"
     from .brand import ink_on
 
