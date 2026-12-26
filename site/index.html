@@ -2,6 +2,7 @@
 <html lang="es" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="iman-logo-oscuro.svg" type="image/svg+xml">
 <title>Imán · Crea reels con IA desde una toma con el móvil</title>
+<meta name="claude:search" content="Vista previa de la web de venta de Imán, un editor de reels con IA, con microinteracciones nuevas: lista de efectos con foto que sigue al cursor, botones con efecto imán, tarjetas 3D que se inclinan, foco sobre la cuadrícula de funciones y subrayados que se dibujan solos. Página oscura con acentos rojo y azul; en el móvil los efectos responden al dedo, al scroll y al giro del teléfono.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tú grabas a pelo. Imán te lo deja niquelado: quita tus fallos y los silencios, escribe el gancho, pone subtítulos y tu marca. Sin saber editar.">
 <link rel="canonical" href="https://imanreels.com/">
@@ -445,6 +446,77 @@ summary::after { transition: transform .2s var(--ease-out); }
 /* Sin JavaScript no hay antes y después: se ve el reel editado entero, sin la línea partida. */
 html:not(.js) .rawlayer, html:not(.js) .splitter, html:not(.js) .timeline, html:not(.js) .switchrow, html:not(.js) .styles, html:not(.js) .try, html:not(.js) .try-foot { display: none; }
 [hidden] { display: none !important; }
+
+/* ===== Microinteracciones (v12). Con ratón siguen al cursor; en el móvil cada una tiene su gesto propio. ===== */
+/* 1. Subrayado que se dibuja solo al llegar al título (igual en móvil y ordenador). */
+.ink { position: relative; white-space: nowrap; }
+.ink svg { position: absolute; left: -2%; bottom: -.14em; width: 104%; height: .28em; overflow: visible; pointer-events: none; }
+.ink path { fill: none; stroke: var(--norte); stroke-width: 4px; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 0; }
+.js .ink path { stroke-dashoffset: 1; }
+.js .ink.in path { stroke-dashoffset: 0; transition: stroke-dashoffset .9s cubic-bezier(.65, 0, .35, 1) .25s; }
+.navlinks a:not(.btn) { background: linear-gradient(var(--norte), var(--norte)) no-repeat right bottom / 0 2px; padding-bottom: 2px; transition: background-size .3s var(--ease-out); }
+.navlinks a:not(.btn):hover, .navlinks a:not(.btn):focus-visible { background-position: left bottom; background-size: 100% 2px; }
+
+/* 2. Botón imán con profundidad: el botón se acerca al cursor y el texto un poco más. En el móvil, onda desde el dedo. */
+.btn.mag { position: relative; overflow: hidden; isolation: isolate; }
+.btn.mag .lbl { display: inline-flex; align-items: center; gap: 8px; translate: var(--lx, 0px) var(--ly, 0px); transition: translate .35s cubic-bezier(.34, 1.4, .64, 1); }
+.btn.mag.near, .btn.mag.near .lbl { transition-duration: .12s; transition-timing-function: linear; }
+.btn.mag::after { content: ""; position: absolute; z-index: -1; left: var(--tx, 50%); top: var(--ty, 50%); width: 12px; height: 12px; margin: -6px 0 0 -6px;
+  border-radius: 50%; background: rgba(255,255,255,.35); scale: 0; opacity: 0; pointer-events: none; }
+.btn.mag.rip::after { animation: rip .55s var(--ease-out); }
+@keyframes rip { from { scale: 0; opacity: 1; } to { scale: 40; opacity: 0; } }
+
+/* 3. Tarjetas 3D: brillo que sigue al cursor o a la inclinación del móvil. */
+.tilt.gyro { transition: transform .15s linear; }
+.tilt.gyro::after { opacity: 1; }
+
+/* 4. Lista de efectos: la foto del reel aparece en círculo y sigue al cursor. En el móvil se abre en la fila que pasa por el centro. */
+.fx-hint { margin-top: 14px; color: var(--muted); font-size: 15px; }
+.fx-hint .m { display: none; }
+@media (hover: none), (pointer: coarse) { .fx-hint .d { display: none; } .fx-hint .m { display: inline; } }
+.fx-list { list-style: none; padding: 0; margin: 40px 0 0; border-top: 1px solid var(--line); }
+.fx-row { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: grid; grid-template-columns: 48px 1fr auto; align-items: center; gap: 16px;
+  padding: 22px 8px; border-bottom: 1px solid var(--line); position: relative; -webkit-tap-highlight-color: transparent; }
+.fx-row:focus-visible { outline: 3px solid var(--sur); outline-offset: -3px; border-radius: 8px; }
+.fx-row .n { font-family: var(--mono); font-size: 13px; color: var(--muted); transition: color .2s var(--ease-out); }
+.fx-row .t { font-family: var(--display); font-weight: 800; font-size: clamp(24px, 3.6vw, 40px); line-height: 1.05; letter-spacing: -0.03em;
+  translate: 0; transition: translate .35s var(--ease-out), color .2s var(--ease-out); }
+.fx-row .d { color: var(--muted); font-size: 15.5px; text-align: right; max-width: 26ch; transition: opacity .2s var(--ease-out); }
+.fx-row.on .t { translate: 14px 0; color: var(--fg); }
+.fx-row.on .n { color: var(--norte); }
+.fx-list:has(.fx-row.on) .fx-row:not(.on) .t { color: var(--muted); }
+.fx-row .thumb { display: none; }
+/* Ordenador: una sola foto flotante que sigue al cursor. */
+.fx-float { position: fixed; left: 0; top: 0; z-index: 8; width: 190px; aspect-ratio: 9 / 16; pointer-events: none; border-radius: 16px; overflow: hidden;
+  translate: var(--fx, -999px) var(--fy, -999px); rotate: var(--fr, 0deg); scale: 1;
+  box-shadow: 0 30px 60px -20px rgba(0,0,0,.8), 0 0 0 1px rgba(255,255,255,.08);
+  clip-path: circle(0% at var(--cx, 50%) var(--cy, 50%)); transition: clip-path .45s var(--ease-out); }
+.fx-float.show { clip-path: circle(75% at var(--cx, 50%) var(--cy, 50%)); }
+.fx-float img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; scale: 1.08; transition: opacity .25s var(--ease-out), scale .45s var(--ease-out); }
+.fx-float img.cur { opacity: 1; scale: 1; }
+/* Móvil: cada fila lleva su foto, que se abre en círculo desde el lado. */
+@media (hover: none), (pointer: coarse) {
+  .fx-float { display: none; }
+  .fx-row { grid-template-columns: 34px 1fr 60px; padding: 16px 4px; min-height: 76px; }
+  .fx-row .d { grid-column: 2; grid-row: 2; text-align: left; font-size: 14.5px; margin-top: -10px; }
+  .fx-row .thumb { display: block; grid-column: 3; grid-row: 1 / span 2; width: 60px; aspect-ratio: 9 / 16; border-radius: 10px; object-fit: cover;
+    clip-path: circle(0% at 100% 50%); transition: clip-path .5s var(--ease-out); }
+  .fx-row.on .thumb { clip-path: circle(120% at 100% 50%); }
+  .fx-row.on .t { translate: 6px 0; }
+}
+@media (max-width: 560px) { .fx-row .d { max-width: none; } }
+
+/* 5. Foco sobre la cuadrícula de «Qué hace»: las líneas se encienden donde está el cursor (o el dedo, o el centro de la pantalla). */
+.feats.spot { position: relative; background: radial-gradient(420px circle at var(--sx, -999px) var(--sy, -999px), color-mix(in srgb, var(--norte) 90%, transparent), transparent 70%), var(--line); }
+.feats.spot .feat { background: radial-gradient(320px circle at var(--lx, -999px) var(--ly, -999px), color-mix(in srgb, var(--norte) 16%, transparent), transparent 70%), var(--card); }
+.feats.spot .feat .mono { transition: color .2s var(--ease-out); }
+.feats.spot .feat.lit .mono { color: var(--norte); }
+
+@media (prefers-reduced-motion: reduce) {
+  .js .ink path { stroke-dashoffset: 0; }
+  .fx-float, .fx-row .thumb, .fx-row .t { transition: none; }
+  .btn.mag.rip::after { animation: none; }
+}
 </style>
 <script>document.documentElement.classList.add("js");</script>
 </head><body>
@@ -563,7 +635,7 @@ html:not(.js) .rawlayer, html:not(.js) .splitter, html:not(.js) .timeline, html:
 
 <section class="band alt">
   <div class="inner narrow">
-    <h2>Lo difícil nunca fue grabar.</h2>
+    <h2>Lo difícil <span class="ink">nunca</span> fue grabar.</h2>
     <p class="lead">Grabar es hablar a la cámara como hablas con un cliente. Lo que te frena es lo de después: cortar fallos, quitar silencios, poner subtítulos, buscar el gancho, que suene bien. Eso es justo lo que hace Imán. Tú solo grabas.</p>
     <div class="compare after">
       <table class="cmp">
@@ -582,7 +654,7 @@ html:not(.js) .rawlayer, html:not(.js) .splitter, html:not(.js) .timeline, html:
 <section class="band" id="como-funciona">
   <div class="inner">
     <p class="eyebrow">Cómo funciona</p>
-    <h2>Grabas. Imán edita. Tú publicas.</h2>
+    <h2>Grabas. <span class="ink">Imán edita.</span> Tú publicas.</h2>
     <div class="steps">
       <div class="step"><span class="n">Paso 1</span><h3>Graba con el móvil</h3><p>Una toma de uno o dos minutos, con el móvil apoyado. Si te trabas, repite la frase y sigue.</p></div>
       <div class="step"><span class="n">Paso 2</span><h3>Pásalo a Imán, en tu ordenador</h3><p>Te lo pasas al Mac o PC por AirDrop, WhatsApp o cable y lo arrastras a Imán. Corta, titula, subtitula, pone tus colores y te devuelve el reel en vertical.</p></div>
@@ -595,7 +667,7 @@ html:not(.js) .rawlayer, html:not(.js) .splitter, html:not(.js) .timeline, html:
   <div class="inner chatwrap">
     <div>
       <p class="eyebrow">Sin botones raros</p>
-      <h2>Dímelo como a tu editor.</h2>
+      <h2>Dímelo como a <span class="ink">tu editor</span>.</h2>
       <p class="lead">¿Algo no te convence? Se lo escribes con tus palabras y Imán vuelve a montar el reel. Nada de capas ni menús.</p>
       <div class="chat-ex" aria-label="Ejemplos de lo que puedes pedir">
         <span>«Música más tranquila»</span><span>«Corta más rápido»</span><span>«Quita el efecto del principio»</span><span>«El gancho en dos líneas»</span>
@@ -636,7 +708,7 @@ html:not(.js) .rawlayer, html:not(.js) .splitter, html:not(.js) .timeline, html:
 <section class="band alt" id="todo">
   <div class="inner">
     <p class="eyebrow">Todo lo que hace</p>
-    <h2>Lo que ya hace Imán, sin que toques nada.</h2>
+    <h2>Lo que ya hace Imán, <span class="ink">sin que toques nada</span>.</h2>
     <p class="lead">Siempre con tus propios vídeos. Esto es lo que funciona hoy, no una promesa.</p>
     <div class="feats g4">
       <div class="feat"><span class="mono">01</span><h3>Gancho y ritmo</h3><ul><li><b>Gancho triple</b> en los 3 primeros segundos: texto, movimiento y sonido a la vez.</li><li>Un cambio cada 2 o 3 segundos, con respiros para que no agobie.</li><li>Silencio dramático justo antes de lo importante.</li><li>Cortes al ritmo de la música, también de tu canción.</li><li>Cámara rápida y lenta en las tomas de apoyo.</li><li>Si grabas en horizontal, encuadra en vertical siguiendo tu cara.</li></ul></div>
@@ -655,6 +727,24 @@ html:not(.js) .rawlayer, html:not(.js) .splitter, html:not(.js) .timeline, html:
       <span class="soon-pill">App de móvil para grabar</span>
       <span class="soon-pill">Versión web</span>
     </div>
+  </div>
+</section>
+
+<section class="band alt" id="efectos" style="padding-top: 24px">
+  <div class="inner">
+    <p class="eyebrow">Efectos que pone solo</p>
+    <h2>Así quedan, en <span class="ink">reels de verdad</span>.</h2>
+    <p class="fx-hint"><span class="d">Pasa el ratón por la lista.</span><span class="m">Baja despacio o toca una fila.</span> Son fotogramas de reels hechos con Imán.</p>
+    <ol class="fx-list">
+      <li><button type="button" class="fx-row" data-img="media/efectos/gancho.jpg"><span class="n">01</span><span class="t">Gancho con título</span><span class="d">La frase que para el dedo, en el primer segundo.</span><img class="thumb" src="media/efectos/gancho.jpg" alt="" loading="lazy" decoding="async"></button></li>
+      <li><button type="button" class="fx-row" data-img="media/efectos/comentario.jpg"><span class="n">02</span><span class="t">Reel desde un comentario</span><span class="d">Respondes a un seguidor con su comentario en pantalla.</span><img class="thumb" src="media/efectos/comentario.jpg" alt="" loading="lazy" decoding="async"></button></li>
+      <li><button type="button" class="fx-row" data-img="media/efectos/numero.jpg"><span class="n">03</span><span class="t">El dato que impacta</span><span class="d">Un número grande cuando lo dices.</span><img class="thumb" src="media/efectos/numero.jpg" alt="" loading="lazy" decoding="async"></button></li>
+      <li><button type="button" class="fx-row" data-img="media/efectos/lista.jpg"><span class="n">04</span><span class="t">Lista que se marca sola</span><span class="d">Cada punto se marca cuando lo nombras.</span><img class="thumb" src="media/efectos/lista.jpg" alt="" loading="lazy" decoding="async"></button></li>
+      <li><button type="button" class="fx-row" data-img="media/efectos/mapa.jpg"><span class="n">05</span><span class="t">Mapa con el avión</span><span class="d">De ciudad en ciudad, con las horas de vuelo.</span><img class="thumb" src="media/efectos/mapa.jpg" alt="" loading="lazy" decoding="async"></button></li>
+      <li><button type="button" class="fx-row" data-img="media/efectos/itinerario.jpg"><span class="n">06</span><span class="t">Itinerario día a día</span><span class="d">El plan del viaje aparece mientras lo cuentas.</span><img class="thumb" src="media/efectos/itinerario.jpg" alt="" loading="lazy" decoding="async"></button></li>
+      <li><button type="button" class="fx-row" data-img="media/efectos/oferta.jpg"><span class="n">07</span><span class="t">Tarjeta de oferta</span><span class="d">Destino, noches y precio, con tus colores.</span><img class="thumb" src="media/efectos/oferta.jpg" alt="" loading="lazy" decoding="async"></button></li>
+    </ol>
+    <div class="fx-float" aria-hidden="true"></div>
   </div>
 </section>
 
@@ -738,7 +828,7 @@ html:not(.js) .rawlayer, html:not(.js) .splitter, html:not(.js) .timeline, html:
   <div class="inner pricing">
     <div class="stack">
       <p class="eyebrow">Lo que te llevas</p>
-      <h2>Todo para publicar sin editar.</h2>
+      <h2>Todo para publicar <span class="ink">sin editar</span>.</h2>
       <ul class="takeaways">
         <li><b>Un año entero con la IA incluida</b>: sin créditos ni tokens. Uso justo de hasta 40 ediciones con IA al día, de sobra para publicar a diario.</li>
         <li><b>Todos los perfiles de sector</b>: viajes, cursos, productos, negocio local, comida, fitness, belleza y moda, coach, inmobiliaria y restaurante.</li>
@@ -959,17 +1049,18 @@ const CHECKOUT_URL = "";
     document.addEventListener("visibilitychange", update);
   }
 
-  // Tarjetas que se inclinan hasta 6° hacia el cursor.
+  // Tarjetas que se inclinan hacia el cursor (hasta 12° las grandes).
   // Al soltarlas vuelven con un muelle muy leve; al pulsar se hunden un poco. El borde brilla donde está el ratón.
   if (!reduce && fine) {
     document.querySelectorAll(".profile, .step, .price, .pains li").forEach(c => {
       c.classList.add("tilt");
       if (!c.matches(".step")) c.classList.add("glow");
       let frame = 0, last = null, pressed = false;
+      const amp = c.matches(".price, .profile") ? 24 : 12;   // ±12° en precio y perfiles, ±6° en el resto
       const paint = () => {
         frame = 0;
         const { x, y, px, py } = last;
-        c.style.transform = `perspective(900px) rotateX(${((.5 - y) * 12).toFixed(2)}deg) rotateY(${((x - .5) * 12).toFixed(2)}deg)` +
+        c.style.transform = `perspective(900px) rotateX(${((.5 - y) * amp).toFixed(2)}deg) rotateY(${((x - .5) * amp).toFixed(2)}deg)` +
           (pressed ? " scale(.985)" : "");
         c.style.setProperty("--gx", (x * 100).toFixed(1) + "%"); c.style.setProperty("--gy", (y * 100).toFixed(1) + "%");
         c.style.setProperty("--mouse-x", px.toFixed(0) + "px"); c.style.setProperty("--mouse-y", py.toFixed(0) + "px");
@@ -991,19 +1082,6 @@ const CHECKOUT_URL = "";
     });
   }
 
-  // Imán en el botón principal: se acerca 2-4 px al cursor. Solo con ratón.
-  if (!reduce && matchMedia("(pointer: fine)").matches) {
-    document.querySelectorAll(".hero .btn:not(.ghost), #buy, .final .btn").forEach(b => {
-      b.addEventListener("pointermove", e => {
-        const r = b.getBoundingClientRect();
-        const dx = (e.clientX - r.left - r.width / 2) / (r.width / 2);
-        const dy = (e.clientY - r.top - r.height / 2) / (r.height / 2);
-        b.style.setProperty("--mx", (dx * 4).toFixed(1) + "px");
-        b.style.setProperty("--my", (dy * 3).toFixed(1) + "px");
-      });
-      b.addEventListener("pointerleave", () => { b.style.removeProperty("--mx"); b.style.removeProperty("--my"); });
-    });
-  }
 })();
 (() => {
   // Ejemplos fijos por sector para la demo de la portada (no es la IA: con tu vídeo, Imán lo saca de lo que dices).
@@ -1383,6 +1461,214 @@ const CHECKOUT_URL = "";
   };
   new IntersectionObserver(([en]) => { onScreen = en.isIntersecting; update(); }).observe(hero);
   document.addEventListener("visibilitychange", update);
+})();
+// Microinteracciones (v12). Ratón: siguen al cursor. Móvil (sin cursor): cada efecto tiene su gesto táctil o de scroll.
+(() => {
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const mouse = matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  // 1. Subrayado dibujado: se traza una vez cuando el título entra en pantalla.
+  const inks = document.querySelectorAll(".ink");
+  inks.forEach(s => s.insertAdjacentHTML("beforeend",
+    '<svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M1 7 C 22 3, 48 2, 70 5 S 92 8, 99 4"/></svg>'));
+  const inkObs = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add("in"); inkObs.unobserve(e.target); }
+  }), { rootMargin: "0px 0px -20% 0px" });
+  inks.forEach(s => inkObs.observe(s));
+
+  // 2. Botón imán con dos capas: a menos de 70 px el botón se acerca (máx. 8 px) y el texto un poco más (profundidad).
+  //    Con el dedo: onda desde donde tocas y el texto se hunde hacia el dedo.
+  const mags = [...document.querySelectorAll(".hero .btn:not(.ghost), #buy, .final .btn, .price .btn, nav .btn")];
+  mags.forEach(b => {
+    b.classList.add("mag");
+    const lbl = document.createElement("span"); lbl.className = "lbl";
+    while (b.firstChild) lbl.appendChild(b.firstChild);
+    b.appendChild(lbl);
+    b.addEventListener("pointerdown", e => {
+      const r = b.getBoundingClientRect();
+      b.style.setProperty("--tx", (e.clientX - r.left) + "px"); b.style.setProperty("--ty", (e.clientY - r.top) + "px");
+      b.classList.remove("rip"); void b.offsetWidth; b.classList.add("rip");
+      if (e.pointerType !== "mouse" && !reduce) {
+        const dx = (e.clientX - r.left) / r.width - .5, dy = (e.clientY - r.top) / r.height - .5;
+        b.style.setProperty("--lx", (dx * 6).toFixed(1) + "px"); b.style.setProperty("--ly", (dy * 4).toFixed(1) + "px");
+      }
+    });
+    const release = () => { if (!b.classList.contains("near")) { b.style.removeProperty("--lx"); b.style.removeProperty("--ly"); } };
+    b.addEventListener("pointerup", release); b.addEventListener("pointercancel", release); b.addEventListener("pointerleave", release);
+    b.addEventListener("animationend", () => b.classList.remove("rip"));
+  });
+  if (mouse && !reduce) {
+    let px = -1e4, py = -1e4, frame = 0;
+    const R = 70;
+    const paint = () => {
+      frame = 0;
+      for (const b of mags) {
+        const r = b.getBoundingClientRect();
+        if (r.bottom < -R || r.top > innerHeight + R) continue;
+        const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        const ox = clamp(px, r.left, r.right) - px, oy = clamp(py, r.top, r.bottom) - py;   // distancia al borde
+        const near = Math.hypot(ox, oy) < R;
+        if (near) {
+          const dx = clamp((px - cx) / (r.width / 2 + R), -1, 1), dy = clamp((py - cy) / (r.height / 2 + R), -1, 1);
+          b.classList.add("near");
+          b.style.setProperty("--mx", (dx * 8).toFixed(1) + "px"); b.style.setProperty("--my", (dy * 6).toFixed(1) + "px");
+          b.style.setProperty("--lx", (dx * 5).toFixed(1) + "px"); b.style.setProperty("--ly", (dy * 4).toFixed(1) + "px");
+        } else if (b.classList.contains("near")) {
+          b.classList.remove("near");
+          ["--mx", "--my", "--lx", "--ly"].forEach(p => b.style.removeProperty(p));
+        }
+      }
+    };
+    addEventListener("pointermove", e => { px = e.clientX; py = e.clientY; if (!frame) frame = requestAnimationFrame(paint); }, { passive: true });
+    document.addEventListener("pointerleave", () => { px = py = -1e4; if (!frame) frame = requestAnimationFrame(paint); });
+  }
+
+  // 3. Tarjetas 3D en el móvil: la de precio y las de perfil se inclinan (±12°) al girar el móvil.
+  //    Si el móvil no da el giroscopio (o pide permiso, como el iPhone), se inclinan según pasan por la pantalla.
+  if (!mouse && !reduce) {
+    const cards = [...document.querySelectorAll(".price, .profile")];
+    cards.forEach(c => c.classList.add("tilt", "gyro"));
+    const vis = new Set();
+    const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? vis.add(e.target) : vis.delete(e.target)));
+    cards.forEach(c => io.observe(c));
+    let g = null, base = null, frame = 0;
+    const set = (c, rx, ry) => {
+      c.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+      c.style.setProperty("--gx", (50 + ry * 4).toFixed(1) + "%"); c.style.setProperty("--gy", (50 - rx * 4).toFixed(1) + "%");
+    };
+    const paint = () => {
+      frame = 0;
+      for (const c of vis) {
+        if (c.classList.contains("reveal") && !c.classList.contains("in")) continue;
+        if (g) set(c, clamp(-(g.b - base.b) * .5, -12, 12), clamp((g.g - base.g) * .5, -12, 12));
+        else {
+          const r = c.getBoundingClientRect();
+          const k = clamp(((r.top + r.height / 2) / innerHeight - .5) * 2, -1, 1);   // -1 arriba, 1 abajo
+          set(c, k * 10, 0);
+        }
+      }
+    };
+    const queue = () => { if (!frame) frame = requestAnimationFrame(paint); };
+    addEventListener("scroll", queue, { passive: true });
+    addEventListener("deviceorientation", e => {
+      if (e.beta == null || e.gamma == null) return;
+      g = { b: e.beta, g: e.gamma };
+      if (!base) base = { ...g };
+      base.b += (g.b - base.b) * .02; base.g += (g.g - base.g) * .02;   // se recentra solo si cambias de postura
+      queue();
+    }, { passive: true });
+    queue();
+  }
+
+  // 4. Lista de efectos con foto que se revela.
+  const list = document.querySelector(".fx-list");
+  if (list) {
+    const rows = [...list.querySelectorAll(".fx-row")];
+    const float = document.querySelector(".fx-float");
+    if (float) document.body.appendChild(float);   // fuera de cualquier transform, para que «fixed» sea de verdad fijo
+    let active = null;
+    const activate = row => {
+      if (active === row) return;
+      rows.forEach(r => { r.classList.toggle("on", r === row); r.setAttribute("aria-pressed", r === row ? "true" : "false"); });
+      active = row;
+    };
+    rows.forEach(r => r.setAttribute("aria-pressed", "false"));
+    if (mouse) {
+      const imgs = new Map();
+      rows.forEach(r => {
+        const im = new Image(); im.src = r.dataset.img; im.alt = ""; im.decoding = "async";
+        float.appendChild(im); imgs.set(r, im);
+      });
+      const W = 190, H = W * 16 / 9;
+      const pos = { x: 0, y: 0 }, cur = { x: 0, y: 0, r: 0 };
+      let running = false, shown = false;
+      const show = (row, cx, cy) => {
+        imgs.forEach((im, r) => im.classList.toggle("cur", r === row));
+        if (!shown) {   // el círculo se abre desde donde entra el cursor
+          float.style.setProperty("--cx", "50%"); float.style.setProperty("--cy", "50%");
+          cur.x = cx; cur.y = cy; shown = true;
+        }
+        float.classList.add("show");
+      };
+      const hide = () => { shown = false; float.classList.remove("show"); activate(null); };
+      const place = (x, y) => { pos.x = x + 28; pos.y = y - H / 2; if (pos.x + W > innerWidth - 8) pos.x = x - W - 28; };
+      const tick = () => {
+        const k = reduce ? 1 : .16;
+        const dx = pos.x - cur.x;
+        cur.x += dx * k; cur.y += (pos.y - cur.y) * k;
+        cur.r += (clamp(dx * .08, -8, 8) - cur.r) * .2;   // se inclina un poco en la dirección del movimiento
+        float.style.setProperty("--fx", cur.x.toFixed(1) + "px"); float.style.setProperty("--fy", cur.y.toFixed(1) + "px");
+        float.style.setProperty("--fr", (reduce ? 0 : cur.r).toFixed(2) + "deg");
+        if (shown || Math.abs(dx) > .5) requestAnimationFrame(tick); else running = false;
+      };
+      const run = () => { if (!running) { running = true; requestAnimationFrame(tick); } };
+      rows.forEach(r => {
+        r.addEventListener("pointerenter", e => { activate(r); place(e.clientX, e.clientY); show(r, pos.x, pos.y); run(); });
+        r.addEventListener("pointermove", e => { place(e.clientX, e.clientY); run(); });
+        r.addEventListener("focus", () => {   // con teclado: la foto aparece junto a la fila
+          const b = r.getBoundingClientRect(); activate(r); place(b.left + b.width * .6, b.top + b.height / 2); show(r, pos.x, pos.y); run();
+        });
+        r.addEventListener("blur", hide);
+      });
+      list.addEventListener("pointerleave", hide);
+      addEventListener("scroll", () => { if (shown && !list.matches(":hover")) hide(); }, { passive: true });
+    } else {
+      // Móvil: se abre la fila que cruza el centro de la pantalla; tocar una fila la abre también.
+      let touchedAt = 0;
+      const io = new IntersectionObserver(es => {
+        if (Date.now() - touchedAt < 900) return;
+        const hit = es.filter(e => e.isIntersecting).pop();
+        if (hit) activate(hit.target);
+      }, { rootMargin: "-46% 0px -46% 0px" });
+      rows.forEach(r => {
+        io.observe(r);
+        r.addEventListener("click", () => { touchedAt = Date.now(); activate(r); });
+      });
+    }
+  }
+
+  // 5. Foco sobre la cuadrícula de «Qué hace».
+  const grid = document.querySelector("#todo .feats");
+  if (grid && !reduce) {
+    grid.classList.add("spot");
+    const feats = [...grid.querySelectorAll(".feat")];
+    const target = { x: -999, y: -999 }, cur = { x: -999, y: -999 };
+    let running = false, inView = false, finger = false;
+    const paint = () => {
+      const g = grid.getBoundingClientRect();
+      if (cur.x < -500) { cur.x = target.x; cur.y = target.y; }
+      cur.x += (target.x - cur.x) * .14; cur.y += (target.y - cur.y) * .14;
+      grid.style.setProperty("--sx", cur.x.toFixed(0) + "px"); grid.style.setProperty("--sy", cur.y.toFixed(0) + "px");
+      for (const f of feats) {
+        const lx = cur.x - f.offsetLeft, ly = cur.y - f.offsetTop;
+        f.style.setProperty("--lx", lx.toFixed(0) + "px"); f.style.setProperty("--ly", ly.toFixed(0) + "px");
+        f.classList.toggle("lit", lx >= 0 && ly >= 0 && lx <= f.offsetWidth && ly <= f.offsetHeight);
+      }
+      if (Math.abs(target.x - cur.x) + Math.abs(target.y - cur.y) > .5) requestAnimationFrame(paint); else running = false;
+    };
+    const run = () => { if (!running) { running = true; requestAnimationFrame(paint); } };
+    const off = () => { target.x = target.y = cur.x = cur.y = -999; run(); };
+    if (mouse) {
+      grid.addEventListener("pointermove", e => { const g = grid.getBoundingClientRect(); target.x = e.clientX - g.left; target.y = e.clientY - g.top; run(); });
+      grid.addEventListener("pointerleave", off);
+    } else {
+      // Sin cursor: el foco sigue al dedo mientras tocas la cuadrícula; si no, se queda en el centro de la pantalla y recorre las tarjetas al bajar.
+      const follow = t => { const g = grid.getBoundingClientRect(); target.x = t.clientX - g.left; target.y = t.clientY - g.top; run(); };
+      grid.addEventListener("touchstart", e => { finger = true; follow(e.touches[0]); }, { passive: true });
+      grid.addEventListener("touchmove", e => follow(e.touches[0]), { passive: true });
+      grid.addEventListener("touchend", () => { finger = false; }, { passive: true });
+      const center = () => {
+        if (!inView || finger) return;
+        const g = grid.getBoundingClientRect();
+        const y = innerHeight / 2 - g.top;
+        const f = feats.find(f => y >= f.offsetTop && y <= f.offsetTop + f.offsetHeight);
+        target.x = f ? f.offsetLeft + f.offsetWidth / 2 : g.width / 2; target.y = y; run();
+      };
+      new IntersectionObserver(([e]) => { inView = e.isIntersecting; inView ? center() : off(); }).observe(grid);
+      addEventListener("scroll", center, { passive: true });
+    }
+  }
 })();
 </script>
 </body></html>
