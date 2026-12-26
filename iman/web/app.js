@@ -920,7 +920,7 @@ $("#chat-ideas").onclick = e => {
   const input = $("#chat-input");
   input.value = b.dataset.idea; input.focus(); input.setSelectionRange(input.value.length, input.value.length);
 };
-const FX_NAMES = { congelado: "Congelado de arranque", moviles: "Tus clips en móviles", mosaico: "Mosaico de reels detrás de ti", lista: "Lista", grafico: "Gráfico de barras", texto3d: "Texto 3D", etiqueta: "Etiqueta que te sigue", tarjetas: "Tarjetas con iconos", particulas: "Título con partículas", bloques: "Bloques que se resaltan", pexels: "Plano de Pexels", lluvia: "Lluvia de confeti o billetes", capitulo: "Pantalla de capítulo", palabra: "Palabra gigante", titular: "Titular", cifra: "Cifra", frase: "Frase", tecleo: "Texto que se escribe",
+const FX_NAMES = { congelado: "Congelado de arranque", moviles: "Tus clips en móviles", mosaico: "Mosaico de reels detrás de ti", lista: "Lista", grafico: "Gráfico de barras", texto3d: "Texto 3D", etiqueta: "Etiqueta que te sigue", tarjetas: "Tarjetas con iconos", particulas: "Título con partículas", bloques: "Bloques que se resaltan", pexels: "Plano de Pexels", lluvia: "Lluvia de confeti o billetes", capitulo: "Pantalla de capítulo", paleta: "Paleta de color 60/30/10", palabra: "Palabra gigante", titular: "Titular", cifra: "Cifra", frase: "Frase", tecleo: "Texto que se escribe",
   color: "Golpe de color", comentario: "Comentario", contador: "Contador", portada: "Portada de revista", cta: "Llamada a la acción",
   dato: "Dato", bruto: "Toma en bruto", fantasma: "Eco", pagina: "Página de revista", detras: "Texto detrás de ti",
   fondo: "Fondo de color", desenfoque: "Fondo desenfocado", ubicacion: "Ubicación", objeto: "Objeto", viaje: "Itinerario del viaje", oferta: "Oferta", ruta: "Ruta",
@@ -1585,6 +1585,11 @@ function renderBrand(b) {
   renderPhrases(b.phrases || []);
   f.primary.value = b.primary || "#FF5547"; f.secondary.value = b.secondary || "#141518";
   f.logo_corner.checked = b.logo_corner; f.end_card.checked = b.end_card;
+  f.regla_color.checked = b.regla_color !== false;
+  const rep = b.reparto || [];
+  $("#reparto").hidden = rep.length !== 3;
+  $("#reparto").innerHTML = rep.map((c, i) => `<span style="flex:${[6, 3, 1][i]};background:${c};color:${ink(c)}"
+    title="${["Dominante", "Secundario", "Acento"][i]} ${c}">${[60, 30, 10][i]}%</span>`).join("");
   f.sector.value = b.sector || "general";
   $("#brand-fonts").innerHTML = ["", ...b.fonts].map(n => `
     <label class="choice"><input type="radio" name="font" value="${n}" ${n === (b.font || "") ? "checked" : ""}>
@@ -1697,7 +1702,7 @@ function brandBody() {
     voice: f.voice.value.trim(), voice_examples: f.voice_examples.value.trim(), avoid: f.avoid.value.trim(), no_emojis: f.no_emojis.checked, cta: f.cta.value, contact: f.contact.value, handle: f.handle.value,
     primary: f.primary.value.toUpperCase(), secondary: f.secondary.value.toUpperCase(),
     font: f.querySelector("input[name=font]:checked")?.value || "", sector: f.sector.value === "general" ? "" : f.sector.value,
-    logo_corner: f.logo_corner.checked, end_card: f.end_card.checked };
+    logo_corner: f.logo_corner.checked, end_card: f.end_card.checked, regla_color: f.regla_color.checked };
 }
 $("#brand-auto").onclick = async () => {
   const d = brandForm.description.value.trim();

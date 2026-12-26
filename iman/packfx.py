@@ -925,7 +925,146 @@ def capitulo_events(effect: dict, clock: WordClock, style: Style, duration: floa
     return lines, Window(start, end)
 
 
+
+def _paleta_rows(text: str, reparto: list[str]) -> list[tuple[str, str, float, bool]]:
+    """(etiqueta, color '#RRGGBB', proporción 0-1, ¿enseñar el HEX?) de las tarjetas de «paleta»."""
+    import re
+
+    from .colores import mix
+
+    dom, sec, acc = (reparto + ["#141518", "#F4ECDF", "#FF5547"][len(reparto):])[:3]
+    parts = [p.strip() for p in (text or "").split("|") if p.strip()][:4]
+    if not parts:  # sin texto: la paleta de la marca, 60/30/10, con sus códigos
+        return [("Dominante", dom, 0.6, True), ("Secundario", sec, 0.3, True), ("Acento", acc, 0.1, True)]
+    rows = []
+    for part in parts:
+        m = re.search(r"#[0-9A-Fa-f]{6}\b", part)
+        color = m.group(0).upper() if m else ""
+        rest = re.sub(r"#[0-9A-Fa-f]{6}\b", " ", part)
+        label, _, value = rest.partition(":")
+        num = _number(value) if value.strip() else _number(label) if re.fullmatch(r"\s*[\d.,]+\s*%?\s*", label) else None
+        label = label.strip() if value.strip() or num is None else ""
+        rows.append([" ".join(label.split())[:22], color, num if num and num > 0 else None])
+    if len(rows) < 2:
+        return []
+    if any(r[2] is None for r in rows):  # sin cifras: el reparto 60/30/10 en el orden en que las dice
+        default = {2: [70, 30], 3: [60, 30, 10], 4: [50, 25, 15, 10]}[len(rows)]
+        for r, v in zip(rows, default):
+            r[2] = v
+    total = sum(r[2] for r in rows)
+    # Sin colores: el más grande lleva el dominante, el más pequeño el acento y el resto el secundario.
+    order = sorted(range(len(rows)), key=lambda k: -rows[k][2])
+    auto = {order[0]: dom, order[-1]: acc}
+    for k in order[1:-1]:
+        auto[k] = sec if k == order[1] else mix(sec, dom, 0.45)
+    return [(r[0], r[1] or auto[k], r[2] / total, bool(r[1])) for k, r in enumerate(rows)]
+
+
+def paleta_events(effect: dict, clock: WordClock, style: Style, duration: float) -> tuple[list[str], Window | None]:
+    """Regla de color 60/30/10 en pantalla: tarjetas de color apiladas, del tamaño de su parte, que entran
+    una a una (la del acento, la última y con rebote), y al final se juntan en una barra-resumen.
+
+    text: vacío (la paleta de la marca) o de 2 a 4 partes "etiqueta: cifra" o "etiqueta #RRGGBB" con "|".
+    """
+    from .brand import ink_on
+
+    reparto = list(style.reparto) or ["#141518", "#F4ECDF", _hex_of(_accent(style))]
+    rows = _paleta_rows(str(effect.get("text", "")), reparto)
+    if not rows:
+        return [], None
+    span = _span(effect, clock, duration, 4.2, 2.4)
+    if not span:
+        return [], None
+    start, end = span
+    title = str(effect.get("title", "")).strip()[:30]
+    summary = end - start >= 3.4
+    t2 = start + (end - start) * 0.6 if summary else end
+    smallest = min(range(len(rows)), key=lambda k: rows[k][2])
+    lines = [_dim(start, end, "50")]
+    x0, w = 90, 900
+    top = 430 + (110 if title else 0)
+    gap, min_h = 18, 128
+    avail = 1290 - top - gap * (len(rows) - 1)
+    heights = [min_h + (avail - min_h * len(rows)) * r[2] for r in rows]
+    if title:
+        size = textfit.fit(title, "Figtree ExtraBold", 72, w, 44)
+        lines.append(f"Dialogue: 6,{_ts(start)},{_ts(end)},Sub,,0,0,0,,{{\\an2\\pos({W / 2:.0f},{top - 34})"
+                     f"\\fnFigtree ExtraBold\\fs{size:.0f}\\bord5\\shad0\\c&HFFFFFF&\\3c&H000000&\\fad(150,200)}}"
+                     f"{_esc(title)}")
+    t = f"{_ts(start)},{_ts(t2)}"
+    y = top
+    for k, (label, color, part, show_hex) in enumerate(rows):
+        h = heights[k]
+        cx, cy = x0 + w / 2, y + h / 2
+        ink = rgb(ink_on(color))
+        a = 120 + 170 * k + (220 if k == smallest else 0)  # el acento llega el último: es lo que importa
+        fade = f"\\fad(0,{200 if summary else 220})"
+        pop = (f"\\fscx72\\fscy72\\t({a},{a + 230},\\fscx106\\fscy106)\\t({a + 230},{a + 360},\\fscx100\\fscy100)"
+               if k == smallest else "")
+        enter = f"\\move({cx:.0f},{cy + 70:.0f},{cx:.0f},{cy:.0f},{a},{a + 320})\\alpha&HFF&\\t({a},{a + 200},\\alpha&H00&)"
+        lines.append(f"Dialogue: 4,{t},Sub,,0,0,0,,{{\\an5{enter}{pop}{fade}\\bord0\\shad0\\1c{rgb(color)}&\\p1}}"
+                     f"{_rect(0, 0, w, h, 30)}")
+        if luminance_close(color):  # tarjeta casi del color del fondo oscurecido: un filo para que se vea
+            lines.append(f"Dialogue: 4,{t},Sub,,0,0,0,,{{\\an5{enter}{fade}\\bord3\\shad0\\3c&H5A5A5A&\\1a&HFF&\\p1}}"
+                         f"{_rect(0, 0, w, h, 30)}")
+        txt_in = f"\\alpha&HFF&\\t({a + 200},{a + 360},\\alpha&H00&){fade}"
+        pct = f"{round(part * 100)} %"
+        big = min(110, max(54, h * 0.42))
+        lines.append(f"Dialogue: 5,{t},Sub,,0,0,0,,{{\\an6\\pos({x0 + w - 44},{cy:.0f})\\fnFigtree ExtraBold\\fs{big:.0f}"
+                     f"\\bord0\\shad0\\c{ink}&{txt_in}}}{pct}")
+        name = label
+        sub = color if show_hex else ""
+        ls = textfit.fit(name, "Figtree ExtraBold", min(64, big * 0.7), w - 360, 32) if name else 0
+        ny = cy - (22 if sub and name else 0)
+        if name:
+            lines.append(f"Dialogue: 5,{t},Sub,,0,0,0,,{{\\an4\\pos({x0 + 44},{ny:.0f})\\fnFigtree ExtraBold\\fs{ls:.0f}"
+                         f"\\bord0\\shad0\\c{ink}&{txt_in}}}{_esc(name)}")
+        if sub:
+            lines.append(f"Dialogue: 5,{t},Sub,,0,0,0,,{{\\an4\\pos({x0 + 44},{cy + (26 if name else 0):.0f})"
+                         f"\\fnFigtree SemiBold\\fs34\\bord0\\shad0\\c{ink}&{txt_in}}}HEX {sub}")
+        y += h + gap
+    if summary:  # resumen: las mismas partes en una sola barra que crece de izquierda a derecha
+        t = f"{_ts(t2)},{_ts(end)}"
+        bar_y, bar_h = 820, 170
+        x = x0
+        for k, (label, color, part, _) in enumerate(rows):
+            bw = max(70, w * part)
+            bw = min(bw, x0 + w - x)
+            a = 80 + 140 * k + (160 if k == smallest else 0)
+            lines.append(f"Dialogue: 4,{t},Sub,,0,0,0,,{{\\an7\\pos({x:.0f},{bar_y})\\bord0\\shad0\\1c{rgb(color)}&"
+                         f"\\fscx0\\t({a},{a + 380},0.6,\\fscx100)\\fad(0,200)\\p1}}{_rect(0, 0, bw - 8, bar_h, 22)}")
+            if luminance_close(color):
+                lines.append(f"Dialogue: 4,{t},Sub,,0,0,0,,{{\\an7\\pos({x:.0f},{bar_y})\\bord3\\shad0\\3c&H5A5A5A&\\1a&HFF&"
+                             f"\\fscx0\\t({a},{a + 380},0.6,\\fscx100)\\fad(0,200)\\p1}}{_rect(0, 0, bw - 8, bar_h, 22)}")
+            show = "\\alpha&HFF&\\t({0},{1},\\alpha&H00&)\\fad(0,200)".format(a + 300, a + 460)
+            lines.append(f"Dialogue: 5,{t},Sub,,0,0,0,,{{\\an2\\pos({x + (bw - 8) / 2:.0f},{bar_y - 16})"
+                         f"\\fnFigtree ExtraBold\\fs{64 if bw > 150 else 44}\\bord5\\shad0\\c&HFFFFFF&\\3c&H000000&{show}}}"
+                         f"{round(part * 100)}%")
+            if label:  # en las partes estrechas, la etiqueta baja un renglón para no pisar a la de al lado
+                ls = textfit.fit(label, "Figtree ExtraBold", 40, max(bw - 20, 220), 24)
+                lw = textfit.width(label, "Figtree ExtraBold", ls)
+                lx = min(max(x + (bw - 8) / 2, x0 + lw / 2), x0 + w - lw / 2)
+                ly = bar_y + bar_h + 18 + (58 if bw <= 150 else 0)
+                lines.append(f"Dialogue: 5,{t},Sub,,0,0,0,,{{\\an8\\pos({lx:.0f},{ly})"
+                             f"\\fnFigtree ExtraBold\\fs{ls:.0f}\\bord4\\shad0\\c&HFFFFFF&\\3c&H000000&{show}}}{_esc(label)}")
+            x += bw
+    return lines, Window(start, end)
+
+
+def _hex_of(ass_color: str) -> str:
+    h = ass_color.replace("&H", "").replace("&", "")[-6:].rjust(6, "0")
+    return f"#{h[4:6]}{h[2:4]}{h[0:2]}"
+
+
+def luminance_close(color: str) -> bool:
+    """¿Se pierde la tarjeta sobre el vídeo oscurecido? (colores casi negros)."""
+    from .colores import luminance
+
+    return luminance(color) < 0.12
+
+
 PACK_BUILDERS = {
+    "paleta": paleta_events,
     "capitulo": capitulo_events,
     "lluvia": lluvia_events,
     "particulas": particulas_events,

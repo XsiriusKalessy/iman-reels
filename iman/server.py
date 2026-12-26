@@ -753,7 +753,7 @@ def _refresh_license() -> dict:
 def _brand_out(b: brand.Brand) -> dict:
     fonts = brand.fonts()
     return {**asdict(b), "has_logo": b.logo_path is not None, "fonts": list(fonts),
-            "my_font": fonts.get(brand.MINE, "")}
+            "my_font": fonts.get(brand.MINE, ""), "reparto": brand.reparto(b).as_list() if b.primary else []}
 
 
 @app.get("/api/brand")
@@ -779,6 +779,7 @@ class BrandIn(BaseModel):
     sector: str | None = None
     logo_corner: bool | None = None
     end_card: bool | None = None
+    regla_color: bool | None = None
 
 
 @app.post("/api/brand")

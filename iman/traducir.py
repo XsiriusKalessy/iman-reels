@@ -17,7 +17,7 @@ LANGS = {"en": "inglés", "fr": "francés", "de": "alemán", "it": "italiano", "
 # Efectos cuyos textos son frases para la pantalla (no números de archivo ni coordenadas).
 TEXT_TYPES = {"titular", "palabra", "frase", "cta", "dato", "hueca", "marco", "progreso", "paso", "capitulo",
               "bocadillo", "tecleo", "color", "comentario", "portada", "oferta", "ubicacion", "testimonio", "plazas",
-              "precio", "texto3d", "etiqueta", "bloques", "particulas", "detras", "fondo", "sube", "choque", "aparece",
+              "precio", "texto3d", "etiqueta", "bloques", "paleta", "particulas", "detras", "fondo", "sube", "choque", "aparece",
               "notificaciones", "chat", "buscador", "pagina", "bruto", "tarjetas", "grafico", "lista"}
 
 TRANSLATE_SCHEMA = {
