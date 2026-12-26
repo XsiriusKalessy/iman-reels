@@ -20,12 +20,12 @@ OPENAI_MODEL = "gpt-4o"
 EFFECT_TYPES = ["lista", "palabra", "titular", "cifra", "frase", "tecleo", "color", "comentario",
                 "contador", "portada", "cta", "dato", "bruto", "fantasma", "pagina", "detras", "fondo", "desenfoque",
                 "ubicacion", "oferta", "ruta", "testimonio", "plazas", "precio", "apoyo", "sube", "choque", "aparece",
-                "objeto", "viaje", "notificaciones", "foco", "anillo", "buscador", "chat", "captura", "collage", "grafico", "texto3d", "etiqueta", "tarjetas", "particulas", "bloques", "pexels", "lluvia", "capitulo",
+                "objeto", "viaje", "notificaciones", "foco", "anillo", "buscador", "chat", "captura", "collage", "grafico", "texto3d", "etiqueta", "tarjetas", "particulas", "bloques", "pexels", "lluvia", "capitulo", "paleta",
                 "bocadillo", "hueca", "marco", "progreso", "paso", "moviles", "mosaico"]
 FREE_TEXT_TYPES = ("moviles", "mosaico", "titular", "cifra", "frase", "tecleo", "color", "comentario", "contador", "portada", "cta", "dato",
                    "bruto", "fantasma", "pagina", "detras", "fondo", "desenfoque",
                    "ubicacion", "oferta", "ruta", "testimonio", "plazas", "precio", "apoyo", "sube", "choque",
-                   "aparece", "objeto", "viaje", "notificaciones", "foco", "anillo", "buscador", "chat", "captura", "collage", "grafico", "texto3d", "etiqueta", "tarjetas", "particulas", "bloques", "pexels", "lluvia", "capitulo",
+                   "aparece", "objeto", "viaje", "notificaciones", "foco", "anillo", "buscador", "chat", "captura", "collage", "grafico", "texto3d", "etiqueta", "tarjetas", "particulas", "bloques", "pexels", "lluvia", "capitulo", "paleta",
                    "bocadillo", "hueca", "marco", "progreso", "paso")
 LISTA_LOOKS = ("checklist", "capitulos", "itinerario")
 TITULAR_LOOKS = ("revista", "elegante", "pizarra", "mixto")
@@ -137,7 +137,9 @@ Tu trabajo:
    persona, no a IA: sin "descubre", "increíble" ni "la magia de". Si te paso su TONO DE VOZ, úsalo.
 3. hook_line: una frase de gancho alternativa por si el creador quiere regrabar el arranque.
    hook_options: tres ganchos en pantalla más, distintos del hook_title y entre sí, con las mismas reglas.
-4. emphasis: índices de 3 a 8 palabras clave que conviene resaltar en los subtítulos (cifras, conceptos clave).
+4. emphasis: índices de las palabras clave que conviene resaltar en los subtítulos (cifras, conceptos clave),
+   de la más importante a la menos: como mucho una de cada diez palabras (regla 60/30/10: el color de acento
+   solo destaca si sale poco).
 5. effects: el reel tiene que entrar por los ojos, como los de los creadores que más enganchan. Pon un efecto
    cada 5 a 8 segundos (en un reel de 60 s, de 7 a 11), repartidos de principio a fin y MUY variados: mezcla
    textos grandes (titular, palabra, cifra, frase), efectos de vídeo (detras, fondo, desenfoque, fantasma, pagina),
@@ -250,6 +252,11 @@ Tu trabajo:
      text: de 2 a 4 pares "etiqueta: valor" separados por "|", en el orden en que los dice y con la cifra que
      quiere destacar al final, p. ej. "Enero: 900 €|Marzo: 650 €|Junio: 450 €"; title: qué se compara en
      pocas palabras ("Vuelo a Tokio"). Solo con cifras que dice el creador, nunca inventadas.
+   - "paleta": tarjetas de color apiladas, del tamaño de su parte, que entran una a una y acaban en una barra
+     resumen (la regla 60/30/10). Cuando el creador reparte algo en partes (presupuesto, tiempo, colores):
+     text: de 2 a 4 partes "etiqueta: cifra" separadas por "|", p. ej. "Vuelo: 60 %|Hotel: 30 %|Seguro: 10 %",
+     o "etiqueta #RRGGBB" si habla de colores concretos; vacío = la paleta de su marca (dominante, secundario y
+     acento). title: qué se reparte, en pocas palabras. Solo con cifras que dice, nunca inventadas.
    - "texto3d": UNA o DOS palabras gigantes en 3D, con volumen, que entran girando (text: la palabra o la cifra,
      p. ej. "JAPÓN", "GRATIS", "30 PLAZAS"). Para el momento más fuerte del vídeo, como mucho una vez por reel y
      nunca en los 3 primeros segundos (ahí va el gancho).

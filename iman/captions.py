@@ -35,6 +35,11 @@ class Style:
     # Si tiene fuente alternativa, las palabras destacadas salen solas, enormes y con esa fuente.
     alt_font: str = ""
     alt_size: int = 0
+    # Regla de color 60/30/10 de la marca: la palabra activa va en el secundario (vacío = en el acento,
+    # como siempre) y el acento queda solo para las palabras clave. `reparto` son los tres colores
+    # '#RRGGBB' (dominante, secundario, acento) para los efectos que los usan, como «paleta».
+    active: str = ""
+    reparto: tuple[str, ...] = ()
 
 
 # Tamaño de letra de los subtítulos: «grande» y «enorme» llenan la pantalla con 1-2 palabras por bloque.
@@ -287,16 +292,17 @@ def build_ass(
                 continue
             parts = []
             for kk in group:
+                on = style.accent if kk in emphasis else (style.active or style.accent)
                 txt = _esc(words[kk].text.upper() if style.uppercase else words[kk].text)
                 txt = txt.rstrip(",;:.") if style.uppercase else txt
                 if kk == k and pos == 0:
                     # El bloque entero ya entra con "pop"; aquí solo cambia el color.
-                    parts.append(r"{\c" + style.accent + "&}" + txt + r"{\c" + style.text + "&}")
+                    parts.append(r"{\c" + on + "&}" + txt + r"{\c" + style.text + "&}")
                 elif kk == k and not style.pop:
-                    parts.append(r"{\c" + style.accent + "&}" + txt + r"{\c" + style.text + "&}")
+                    parts.append(r"{\c" + on + "&}" + txt + r"{\c" + style.text + "&}")
                 elif kk == k:
                     parts.append(
-                        r"{\c" + style.accent + r"&\fscx100\fscy100\t(0,90,\fscx112\fscy112)\t(90,160,\fscx106\fscy106)}"
+                        r"{\c" + on + r"&\fscx100\fscy100\t(0,90,\fscx112\fscy112)\t(90,160,\fscx106\fscy106)}"
                         + txt + r"{\c" + style.text + r"&\fscx100\fscy100}"
                     )
                 elif kk in emphasis:

@@ -13,7 +13,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Callable
 
-from . import ai, brand, captions, copystyle, effects, fondos, ganchos, gestos, hands, jsonfile, limpiar, media, musica, packfx, packs, pexels, redes, segment, seguir, sfx, viral
+from . import ai, brand, captions, colores, copystyle, effects, fondos, ganchos, gestos, hands, jsonfile, limpiar, media, musica, packfx, packs, pexels, redes, segment, seguir, sfx, viral
 from .config import ai_config
 from .captions import STYLES, _ts, build_ass
 from .models import EditPlan, Span, Word
@@ -770,7 +770,9 @@ def run(
             notices.append(f"No he podido traducir los textos: {ai.error_message(e)}")
 
     def write_subs() -> Path:
-        emphasis_out = {j for j, i in enumerate(kept_idx) if i in set(plan.emphasis)} if sub_words is kept else set()
+        # Regla 60/30/10: el acento solo en lo importante, como mucho una palabra clave de cada diez.
+        keys = colores.limit_keywords([i for i in plan.emphasis if i in set(kept_idx)], len(kept)) if (kit.regla_color if kit else True) else plan.emphasis
+        emphasis_out = {j for j, i in enumerate(kept_idx) if i in set(keys)} if sub_words is kept else set()
         fx_lines, fx_windows = ([], [])
         if opts.effects:
             fx_lines, fx_windows = effects.build_effects(

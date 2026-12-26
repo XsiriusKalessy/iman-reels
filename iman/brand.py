@@ -102,6 +102,8 @@ class Brand:
     voice_examples: str = ""
     avoid: str = ""  # palabras y cosas que la marca no dice nunca
     no_emojis: bool = False  # la marca no usa emojis: ni en los textos ni en el vídeo
+    # Regla de color 60/30/10: dominante de base, secundario para acompañar y el acento solo en lo importante.
+    regla_color: bool = True
 
     def phrase(self, kind: str) -> str:
         return next((p.get("text", "") for p in self.phrases if p.get("kind") == kind and p.get("text")), "")
@@ -300,7 +302,15 @@ def apply(style: Style, b: Brand) -> Style:
         return style
     changes = {}
     if b.primary:
-        changes.update(accent=rgb(b.primary), title_box=rgb(b.primary), title_text=rgb(ink_on(b.primary)))
+        r = reparto(b)
+        changes.update(accent=rgb(b.primary), title_box=rgb(b.primary), title_text=rgb(ink_on(b.primary)),
+                       reparto=tuple(r.as_list()))
+        if b.regla_color and not style.box:
+            from .colores import legible_sobre_video
+
+            # 10 % acento en las palabras clave y el gancho; 30 % secundario en la palabra que se dice.
+            changes.update(accent=rgb(r.acento), title_box=rgb(r.acento), title_text=rgb(ink_on(r.acento)),
+                           active=rgb(legible_sobre_video(r.secundario, r.acento)))
         if style.box:
             changes.update(box=rgb(b.primary), outline=rgb(b.primary), text=rgb(ink_on(b.primary)),
                            accent=rgb(b.secondary or ink_on(b.primary)))
@@ -308,6 +318,13 @@ def apply(style: Style, b: Brand) -> Style:
     if fam:
         changes.update(font=fam, title_font=fam)
     return replace(style, **changes)
+
+
+def reparto(b: Brand):
+    """Los colores de la marca repartidos 60/30/10 (dominante, secundario, acento)."""
+    from .colores import reparto as _reparto
+
+    return _reparto([b.primary, b.secondary, *b.palette])
 
 
 def styled(key: str, b: Brand | None = None) -> Style:

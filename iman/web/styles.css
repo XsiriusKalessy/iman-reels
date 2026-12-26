@@ -671,3 +671,6 @@ table.calendar th, table.calendar td { text-align: left; padding: 8px 6px; borde
 .takes li small { color: var(--muted); flex: none; }
 .takes li button { border: 1px solid var(--line); background: transparent; color: var(--text); border-radius: 6px; padding: 2px 7px; cursor: pointer; font-size: 12px; }
 .takes li button:disabled { opacity: .35; cursor: default; }
+/* Regla de color 60/30/10 de la marca: dominante, secundario y acento en su proporción. */
+.reparto { display: flex; gap: 3px; height: 26px; margin: -4px 0 10px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); }
+.reparto span { display: grid; place-items: center; font-size: 11px; font-weight: 800; min-width: 34px; }
